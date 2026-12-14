@@ -1,0 +1,335 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidMembersList(members) {
+      return members is list &&
+             members.size() >= 1 &&
+             members.size() <= 20 &&
+             members[0] is string;
+    }
+
+    function isValidShop(data) {
+      return data.shopCode is string && data.shopCode.size() >= 3 && data.shopCode.size() <= 32 &&
+             data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 120 &&
+             data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80 &&
+             data.ownerPhone is string && data.ownerPhone.size() <= 30 &&
+             data.shopAdminPin is string && data.shopAdminPin.size() >= 4 && data.shopAdminPin.size() <= 12 &&
+             data.staffJointPin is string && data.staffJointPin.size() >= 4 && data.staffJointPin.size() <= 12 &&
+             data.monthlyFee is int && data.monthlyFee >= 0 && data.monthlyFee <= 1000000 &&
+             data.expiryEpochMillis is int && data.expiryEpochMillis >= 0 &&
+             data.suspended is bool &&
+             data.developerPhone is string && data.developerPhone.size() <= 30 &&
+             data.developerBkash is string && data.developerBkash.size() <= 60 &&
+             data.developerNagad is string && data.developerNagad.size() <= 60 &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isValidMembersList(data.memberUids) &&
+             (!('lastJoinPinAttempt' in data) || (data.lastJoinPinAttempt is string && data.lastJoinPinAttempt.size() <= 12));
+    }
+
+    function isValidProduct(data) {
+      return data.shopCode is string && data.shopCode.size() >= 3 && data.shopCode.size() <= 32 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 30 &&
+             data.sellingPrice is number && data.sellingPrice >= 0 && data.sellingPrice <= 10000000 &&
+             data.purchasePrice is number && data.purchasePrice >= 0 && data.purchasePrice <= 10000000 &&
+             data.category is string && data.category.size() <= 40 &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isValidMembersList(data.memberUids);
+    }
+
+    function isValidHousehold(data) {
+      return data.shopCode is string && data.shopCode.size() >= 3 && data.shopCode.size() <= 32 &&
+             data.customerNumber is int && data.customerNumber >= 0 && data.customerNumber <= 9999 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.phone is string && data.phone.size() <= 30 &&
+             data.address is string && data.address.size() <= 200 &&
+             data.currentDue is number && data.currentDue >= -10000000 && data.currentDue <= 100000000 &&
+             data.promisedDateMillis is int && data.promisedDateMillis >= 0 &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isValidMembersList(data.memberUids);
+    }
+
+    function isValidTransaction(data) {
+      return data.shopCode is string && data.shopCode.size() >= 3 && data.shopCode.size() <= 32 &&
+             data.householdId is string && data.householdId.size() <= 128 &&
+             data.customerNumber is int && data.customerNumber >= -1 && data.customerNumber <= 9999 &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120 &&
+             data.customerPhone is string && data.customerPhone.size() <= 30 &&
+             data.txType in ['CREDIT', 'PAYMENT', 'CASH_SALE'] &&
+             data.items is list && data.items.size() <= 50 && (data.items.size() == 0 || data.items[0] is map) &&
+             data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 100000000 &&
+             data.discount is number && data.discount >= 0 && data.discount <= 100000000 &&
+             data.previousDue is number && data.previousDue >= -10000000 && data.previousDue <= 100000000 &&
+             data.grandTotal is number && data.grandTotal >= -10000000 && data.grandTotal <= 100000000 &&
+             data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= 100000000 &&
+             data.promisedDateMillis is int && data.promisedDateMillis >= 0 &&
+             data.note is string && data.note.size() <= 300 &&
+             data.staffName is string && data.staffName.size() >= 1 && data.staffName.size() <= 80 &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isValidMembersList(data.memberUids);
+    }
+
+    function isValidExpense(data) {
+      return data.shopCode is string && data.shopCode.size() >= 3 && data.shopCode.size() <= 32 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.amount is number && data.amount >= 0 && data.amount <= 100000000 &&
+             data.staffName is string && data.staffName.size() >= 1 && data.staffName.size() <= 80 &&
+             data.note is string && data.note.size() <= 300 &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isValidMembersList(data.memberUids);
+    }
+
+    match /shops/{shopCode} {
+      allow get: if isSignedIn() && isValidId(shopCode) &&
+                    (existing().ownerUid == request.auth.uid || request.auth.uid in existing().memberUids);
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn() &&
+                       isValidId(shopCode) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().shopCode == shopCode &&
+                       incoming().keys().hasAll([
+                         'shopCode', 'shopName', 'ownerName', 'ownerPhone',
+                         'shopAdminPin', 'staffJointPin', 'monthlyFee',
+                         'expiryEpochMillis', 'suspended', 'developerPhone',
+                         'developerBkash', 'developerNagad', 'ownerUid',
+                         'memberUids', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'shopCode', 'shopName', 'ownerName', 'ownerPhone',
+                         'shopAdminPin', 'staffJointPin', 'monthlyFee',
+                         'expiryEpochMillis', 'suspended', 'developerPhone',
+                         'developerBkash', 'developerNagad', 'ownerUid',
+                         'memberUids', 'lastJoinPinAttempt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidShop(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(shopCode) &&
+                       isValidShop(incoming()) &&
+                       incoming().shopCode == existing().shopCode &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time && (
+                         // Action 1: Owner / Member management update
+                         ((existing().ownerUid == request.auth.uid || request.auth.uid in existing().memberUids) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'shopName', 'ownerName', 'ownerPhone', 'shopAdminPin',
+                            'staffJointPin', 'monthlyFee', 'expiryEpochMillis', 'suspended',
+                            'developerPhone', 'developerBkash', 'developerNagad',
+                            'memberUids', 'updatedAt'
+                          ])) ||
+                         // Action 2: Authenticated staff/admin device joining by Shop Code + PIN
+                         (request.auth.uid in incoming().memberUids &&
+                          'lastJoinPinAttempt' in incoming() &&
+                          incoming().memberUids.hasAll(existing().memberUids) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'memberUids', 'lastJoinPinAttempt', 'updatedAt'
+                          ]) &&
+                          (incoming().lastJoinPinAttempt == existing().staffJointPin ||
+                           incoming().lastJoinPinAttempt == existing().shopAdminPin))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(shopCode) && existing().ownerUid == request.auth.uid;
+
+      match /products/{productId} {
+        allow get: if isSignedIn() && isValidId(shopCode) && isValidId(productId) &&
+                      request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(shopCode) &&
+                         isValidId(productId) &&
+                         incoming().shopCode == shopCode &&
+                         incoming().ownerUid == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         incoming().keys().hasAll([
+                           'shopCode', 'name', 'unit', 'sellingPrice',
+                           'purchasePrice', 'category', 'ownerUid', 'memberUids',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'shopCode', 'name', 'unit', 'sellingPrice',
+                           'purchasePrice', 'category', 'ownerUid', 'memberUids',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidProduct(incoming()) &&
+                         exists(/databases/$(database)/documents/shops/$(shopCode));
+
+        allow update: if isSignedIn() &&
+                         isValidId(shopCode) &&
+                         isValidId(productId) &&
+                         request.auth.uid in existing().memberUids &&
+                         isValidProduct(incoming()) &&
+                         incoming().shopCode == existing().shopCode &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'unit', 'sellingPrice', 'purchasePrice',
+                           'category', 'memberUids', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(shopCode) && isValidId(productId) &&
+                         request.auth.uid in existing().memberUids;
+      }
+
+      match /households/{householdId} {
+        allow get: if isSignedIn() && isValidId(shopCode) && isValidId(householdId) &&
+                      request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(shopCode) &&
+                         isValidId(householdId) &&
+                         incoming().shopCode == shopCode &&
+                         incoming().ownerUid == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         incoming().keys().hasAll([
+                           'shopCode', 'customerNumber', 'name', 'phone',
+                           'address', 'currentDue', 'promisedDateMillis',
+                           'ownerUid', 'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'shopCode', 'customerNumber', 'name', 'phone',
+                           'address', 'currentDue', 'promisedDateMillis',
+                           'ownerUid', 'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidHousehold(incoming()) &&
+                         exists(/databases/$(database)/documents/shops/$(shopCode));
+
+        allow update: if isSignedIn() &&
+                         isValidId(shopCode) &&
+                         isValidId(householdId) &&
+                         request.auth.uid in existing().memberUids &&
+                         isValidHousehold(incoming()) &&
+                         incoming().shopCode == existing().shopCode &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'customerNumber', 'name', 'phone', 'address',
+                           'currentDue', 'promisedDateMillis', 'memberUids', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(shopCode) && isValidId(householdId) &&
+                         request.auth.uid in existing().memberUids;
+      }
+
+      match /transactions/{txId} {
+        allow get: if isSignedIn() && isValidId(shopCode) && isValidId(txId) &&
+                      request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(shopCode) &&
+                         isValidId(txId) &&
+                         incoming().shopCode == shopCode &&
+                         incoming().ownerUid == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         incoming().keys().hasAll([
+                           'shopCode', 'householdId', 'customerNumber', 'customerName',
+                           'customerPhone', 'txType', 'items', 'subtotal', 'discount',
+                           'previousDue', 'grandTotal', 'paidAmount', 'promisedDateMillis',
+                           'note', 'staffName', 'ownerUid', 'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'shopCode', 'householdId', 'customerNumber', 'customerName',
+                           'customerPhone', 'txType', 'items', 'subtotal', 'discount',
+                           'previousDue', 'grandTotal', 'paidAmount', 'promisedDateMillis',
+                           'note', 'staffName', 'ownerUid', 'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidTransaction(incoming()) &&
+                         exists(/databases/$(database)/documents/shops/$(shopCode));
+
+        allow update: if isSignedIn() &&
+                         isValidId(shopCode) &&
+                         isValidId(txId) &&
+                         request.auth.uid in existing().memberUids &&
+                         isValidTransaction(incoming()) &&
+                         incoming().shopCode == existing().shopCode &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'memberUids', 'note', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(shopCode) && isValidId(txId) &&
+                         request.auth.uid in existing().memberUids;
+      }
+
+      match /expenses/{expenseId} {
+        allow get: if isSignedIn() && isValidId(shopCode) && isValidId(expenseId) &&
+                      request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(shopCode) &&
+                         isValidId(expenseId) &&
+                         incoming().shopCode == shopCode &&
+                         incoming().ownerUid == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         incoming().keys().hasAll([
+                           'shopCode', 'title', 'amount', 'staffName', 'note',
+                           'ownerUid', 'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'shopCode', 'title', 'amount', 'staffName', 'note',
+                           'ownerUid', 'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidExpense(incoming()) &&
+                         exists(/databases/$(database)/documents/shops/$(shopCode));
+
+        allow update: if isSignedIn() &&
+                         isValidId(shopCode) &&
+                         isValidId(expenseId) &&
+                         request.auth.uid in existing().memberUids &&
+                         isValidExpense(incoming()) &&
+                         incoming().shopCode == existing().shopCode &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'amount', 'note', 'memberUids', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(shopCode) && isValidId(expenseId) &&
+                         request.auth.uid in existing().memberUids;
+      }
+    }
+  }
+}

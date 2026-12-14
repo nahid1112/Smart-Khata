@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">ব্যবসার খাতা</string>
+    <string name="app_subtitle">ডিজিটাল বাকি ও বিক্রয় ব্যবস্থাপনা</string>
+    <string name="google_sign_in_button">Google দিয়ে সাইন ইন করুন</string>
+    <string name="demo_mode_button">লোকাল ডেমো মোডে চালিয়ে দেখুন</string>
+    <string name="tab_dashboard">ড্যাশবোর্ড</string>
+    <string name="tab_products">পণ্য তালিকা</string>
+    <string name="tab_households">এলাকার খাতা</string>
+    <string name="tab_reports">রিপোর্ট ও সেটিংস</string>
+</resources>

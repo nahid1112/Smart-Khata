@@ -1,0 +1,6 @@
+{
+  "name": "ব্যবসার খাতা",
+  "description": "বাংলাদেশের স্থানীয় ব্যবসার জন্য মাল্টি-টেন্যান্ট ক্লাউড-সিঙ্কড বাকি, পণ্য তালিকা, মেমো ও সাবস্ক্রিপশন ব্যবস্থাপনা অ্যাপ।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

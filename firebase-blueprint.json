@@ -1,0 +1,169 @@
+{
+  "entities": {
+    "Shop": {
+      "title": "Shop",
+      "description": "A multi-tenant client shop managed by the Super Admin with subscription billing and PIN access.",
+      "type": "object",
+      "properties": {
+        "shopCode": { "type": "string", "description": "Unique shop code (e.g. SHOP-1024)" },
+        "shopName": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "ownerPhone": { "type": "string" },
+        "shopAdminPin": { "type": "string" },
+        "staffJointPin": { "type": "string" },
+        "monthlyFee": { "type": "integer" },
+        "expiryEpochMillis": { "type": "integer" },
+        "suspended": { "type": "boolean" },
+        "developerPhone": { "type": "string" },
+        "developerBkash": { "type": "string" },
+        "developerNagad": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "lastJoinPinAttempt": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "shopCode",
+        "shopName",
+        "ownerName",
+        "ownerPhone",
+        "shopAdminPin",
+        "staffJointPin",
+        "monthlyFee",
+        "expiryEpochMillis",
+        "suspended",
+        "developerPhone",
+        "developerBkash",
+        "developerNagad",
+        "ownerUid",
+        "memberUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Catalog product item inside a shop with unit, selling price, and optional purchase price.",
+      "type": "object",
+      "properties": {
+        "shopCode": { "type": "string" },
+        "name": { "type": "string" },
+        "unit": { "type": "string" },
+        "sellingPrice": { "type": "number" },
+        "purchasePrice": { "type": "number" },
+        "category": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopCode", "name", "unit", "sellingPrice", "purchasePrice", "category", "ownerUid", "memberUids", "createdAt", "updatedAt"]
+    },
+    "Household": {
+      "title": "Household",
+      "description": "Area household customer with 0-9999 ID and running due balance.",
+      "type": "object",
+      "properties": {
+        "shopCode": { "type": "string" },
+        "customerNumber": { "type": "integer" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "currentDue": { "type": "number" },
+        "promisedDateMillis": { "type": "integer" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopCode", "customerNumber", "name", "phone", "address", "currentDue", "promisedDateMillis", "ownerUid", "memberUids", "createdAt", "updatedAt"]
+    },
+    "ShopTransaction": {
+      "title": "ShopTransaction",
+      "description": "Itemized credit, payment, or cash sale transaction with line items and voucher totals.",
+      "type": "object",
+      "properties": {
+        "shopCode": { "type": "string" },
+        "householdId": { "type": "string" },
+        "customerNumber": { "type": "integer" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "txType": { "type": "string", "enum": ["CREDIT", "PAYMENT", "CASH_SALE"] },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "previousDue": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "promisedDateMillis": { "type": "integer" },
+        "note": { "type": "string" },
+        "staffName": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "shopCode",
+        "householdId",
+        "customerNumber",
+        "customerName",
+        "customerPhone",
+        "txType",
+        "items",
+        "subtotal",
+        "discount",
+        "previousDue",
+        "grandTotal",
+        "paidAmount",
+        "promisedDateMillis",
+        "note",
+        "staffName",
+        "ownerUid",
+        "memberUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Daily shop expense entry.",
+      "type": "object",
+      "properties": {
+        "shopCode": { "type": "string" },
+        "title": { "type": "string" },
+        "amount": { "type": "number" },
+        "staffName": { "type": "string" },
+        "note": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopCode", "title", "amount", "staffName", "note", "ownerUid", "memberUids", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/shops/{shopCode}": {
+      "schema": { "$ref": "#/entities/Shop" },
+      "description": "Client shop configurations, subscription status, and membership list"
+    },
+    "/shops/{shopCode}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Shop product and price catalog"
+    },
+    "/shops/{shopCode}/households/{householdId}": {
+      "schema": { "$ref": "#/entities/Household" },
+      "description": "Registered area households with 0-9999 customer IDs"
+    },
+    "/shops/{shopCode}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/ShopTransaction" },
+      "description": "Itemized credit, payment, and cash sale vouchers"
+    },
+    "/shops/{shopCode}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Daily shop expenses"
+    }
+  }
+}
